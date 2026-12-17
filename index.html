@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مخطّط الشبكات الفرعية VLSM وIPAM | Subnet VLSM & IPAM Planner — المبرمج مرتضى</title>
+<meta name="description" content="Real VLSM subnet planning, free-space analysis, overlap checking and IPAM inventory in your browser. By Programmer Mortada / المبرمج مرتضى">
+<style>
+:root{--bg:#070b18;--bg2:#0d1430;--card:rgba(255,255,255,.055);--card2:rgba(255,255,255,.09);--line:rgba(148,184,255,.18);--txt:#eef3ff;--mut:#9fb0d8;--acc:#22d3ee;--acc2:#a78bfa;--acc3:#34d399;--warn:#fbbf24;--bad:#fb7185;--r:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:radial-gradient(1100px 600px at 85% -10%,#1e2a6b 0,transparent 55%),radial-gradient(900px 500px at 0% 110%,#073b4d 0,transparent 55%),linear-gradient(160deg,var(--bg),var(--bg2));color:var(--txt);min-height:100vh}
+.wrap{max-width:1240px;margin:auto;padding:18px 16px 90px}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:20px 22px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(135deg,rgba(34,211,238,.14),rgba(167,139,250,.12) 55%,rgba(52,211,153,.10));backdrop-filter:blur(14px);box-shadow:0 24px 60px rgba(0,0,0,.35)}
+h1{margin:0;font-size:clamp(24px,4vw,40px);line-height:1.25;background:linear-gradient(90deg,#fff,#7dd3fc,#c4b5fd,#6ee7b7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin-top:6px;max-width:760px;line-height:1.7}
+.credit{font-weight:800;color:#fff;background:rgba(255,255,255,.1);border:1px solid var(--line);padding:8px 14px;border-radius:999px}
+.btn{cursor:pointer;font:inherit;min-height:44px;border:1px solid var(--line);background:var(--card2);color:var(--txt);padding:10px 16px;border-radius:12px;font-weight:700;transition:transform .18s,background .18s,box-shadow .18s}
+.btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.16);box-shadow:0 10px 24px rgba(0,0,0,.3)}
+.btn.primary{background:linear-gradient(135deg,#0891b2,#7c3aed);border:none;color:#fff}
+.btn.danger{color:#fecdd3}.btn.small{padding:8px 12px;font-size:13px;min-height:38px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;backdrop-filter:blur(12px);box-shadow:0 16px 40px rgba(0,0,0,.25);animation:rise .55s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:14px}.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:14px}
+.kpi{position:relative;overflow:hidden}.kpi::after{content:"";position:absolute;inset:auto -30% -70% -30%;height:80%;background:radial-gradient(closest-side,rgba(34,211,238,.35),transparent);opacity:.55;pointer-events:none}
+.kpi .lab{color:var(--mut);font-size:13px;display:flex;gap:8px;align-items:center}.kpi .val{font-size:clamp(22px,3vw,32px);font-weight:900;margin-top:6px;font-variant-numeric:tabular-nums}.kpi .hint{color:var(--mut);font-size:12px;margin-top:4px;line-height:1.5}
+.ico{width:26px;height:26px;flex:0 0 26px;display:inline-grid;place-items:center;border-radius:9px;background:linear-gradient(135deg,rgba(34,211,238,.3),rgba(167,139,250,.3))}
+.ico svg{width:17px;height:17px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s}
+.card:hover .ico svg,.btn:hover .ico svg{transform:rotate(-8deg) scale(1.18)}
+.pulse svg{animation:pulse 2.2s ease-in-out infinite}@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+h2{margin:0 0 6px;font-size:21px;display:flex;align-items:center;gap:10px}h3{margin:14px 0 8px}
+.mut{color:var(--mut);line-height:1.7}.small{font-size:13px}
+.dash{grid-template-columns:1.15fr .85fr;margin-top:14px}@media(max-width:860px){.dash{grid-template-columns:1fr}}
+.donutwrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.donut{width:168px;height:168px;transform:rotate(-90deg)}.donut circle{fill:none;stroke-width:17}.donut .track{stroke:rgba(255,255,255,.1)}.donut .prog{stroke:url(#grad);stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.22,1,.36,1)}
+.legend div{display:flex;gap:8px;align-items:center;margin:7px 0;color:var(--mut)}.dot{width:12px;height:12px;border-radius:4px}
+.bars{display:grid;gap:10px;margin-top:10px}.bar-row{display:grid;grid-template-columns:minmax(80px,160px) 1fr minmax(118px,auto);gap:10px;align-items:center;font-size:13px}
+.bar{height:16px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc2),var(--acc3));transition:width .8s cubic-bezier(.22,1,.36,1)}
+.mapstrip{display:flex;height:44px;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-top:12px;background:rgba(255,255,255,.05)}
+.mapstrip div{min-width:2px;transition:width .8s cubic-bezier(.22,1,.36,1);position:relative}.mapstrip div:hover{filter:brightness(1.35)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 12px}.tab{cursor:pointer;font:inherit;min-height:44px;padding:11px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mut);font-weight:800;transition:.2s}.tab.active{background:linear-gradient(135deg,#0891b2,#7c3aed);color:#fff;transform:translateY(-2px)}
+.panel{display:none}.panel.active{display:block;animation:rise .45s ease both}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:6px;font-weight:700}
+input,select,textarea{width:100%;background:rgba(3,7,20,.55);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:11px 12px;font:inherit;outline:none;transition:border .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(34,211,238,.22)}
+textarea{min-height:110px;resize:vertical} .mono{font-family:ui-monospace,Consolas,monospace;direction:ltr;text-align:left}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}th,td{padding:10px 8px;border-bottom:1px solid rgba(148,184,255,.12);text-align:start;vertical-align:top}th{color:var(--mut);font-size:12px}
+.tblwrap{overflow-x:auto}.pill{display:inline-block;padding:3px 9px;border-radius:999px;background:rgba(34,211,238,.16);border:1px solid rgba(34,211,238,.35);font-size:12px;font-weight:800;white-space:nowrap}
+.pill.ok{background:rgba(52,211,153,.15);border-color:rgba(52,211,153,.4)}.pill.warn{background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.45)}.pill.bad{background:rgba(251,113,133,.15);border-color:rgba(251,113,133,.45)}
+.alert{padding:12px 14px;border-radius:14px;margin-top:12px;line-height:1.7;border:1px solid}.alert.ok{background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.4)}.alert.warn{background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.45)}.alert.bad{background:rgba(251,113,133,.1);border-color:rgba(251,113,133,.45)}
+.rowbtns{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.log{max-height:190px;overflow:auto;display:grid;gap:7px;margin-top:10px}.log div{background:rgba(255,255,255,.045);border:1px solid rgba(148,184,255,.1);padding:8px 11px;border-radius:11px;font-size:13px;color:var(--mut)}
+.bin{word-break:break-all;line-height:1.9}.bin b{color:var(--acc)}.bin span{color:var(--acc3)}
+footer{text-align:center;color:var(--mut);margin-top:26px;line-height:1.8}
+/* Sabouna */
+#sabBtn{position:fixed;inset-inline-end:18px;bottom:18px;width:66px;height:66px;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:radial-gradient(circle at 32% 28%,#fda4af,#ef4444 45%,#991b1b);cursor:pointer;z-index:60;box-shadow:0 16px 38px rgba(239,68,68,.45);transition:transform .2s}
+#sabBtn:hover{transform:scale(1.08)}#sabBtn:active{transform:scale(.94)}
+.eye{position:absolute;top:21px;width:15px;height:19px;background:#fff;border-radius:50%;overflow:hidden}.eye.l{left:15px}.eye.r{right:15px}
+.pupil{position:absolute;left:4px;top:6px;width:7px;height:7px;background:#111827;border-radius:50%;transition:transform .08s linear}
+#sabPanel{visibility:hidden;position:fixed;inset-inline-end:18px;bottom:96px;width:min(390px,calc(100vw - 28px));max-height:min(620px,calc(100vh - 120px));display:flex;flex-direction:column;background:rgba(10,15,35,.96);border:1px solid var(--line);border-radius:22px;z-index:61;box-shadow:0 30px 80px rgba(0,0,0,.55);opacity:0;pointer-events:none;transform:translateY(16px) scale(.97);transition:.28s cubic-bezier(.22,1,.36,1)}
+#sabPanel.open{visibility:visible;opacity:1;pointer-events:auto;transform:none}
+#sabHead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+#sabMsgs{padding:14px;overflow:auto;display:grid;gap:9px}.msg{overflow-wrap:anywhere;padding:10px 12px;border-radius:15px;line-height:1.65;font-size:14px;white-space:pre-wrap}.msg.bot{background:rgba(255,255,255,.07)}.msg.me{background:linear-gradient(135deg,#0891b2,#7c3aed);color:#fff;justify-self:end}
+.chips{display:flex;gap:7px;flex-wrap:wrap;padding:0 14px 10px}.chip{cursor:pointer;font:inherit;font-size:12px;min-height:38px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--txt)}
+#sabForm{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}#sabForm input{flex:1}
+.typing i{display:inline-block;width:7px;height:7px;margin-inline-end:3px;border-radius:50%;background:var(--acc);animation:blink 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}@keyframes blink{50%{opacity:.25;transform:translateY(-3px)}}
+.kpis .card{animation:none}
+button:focus-visible,.tab:focus-visible,.chip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1 data-i18n="title"></h1>
+    <div class="sub" data-i18n="subtitle"></div>
+    <div class="rowbtns"><span class="credit" data-i18n="credit"></span><span class="pill" data-i18n="field"></span></div>
+  </div>
+  <button class="btn primary" id="langBtn" type="button">English</button>
+</header>
+
+<section class="grid kpis" id="kpis" aria-label="dashboard"></section>
+
+<section class="grid dash">
+  <div class="card">
+    <h2><span class="ico pulse"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 15c4-6 8 2 12-4l4-3"/></svg></span><span data-i18n="dashTitle"></span></h2>
+    <div class="mut small" data-i18n="dashSub"></div>
+    <div id="addrMap" class="mapstrip" title=""></div>
+    <div class="bars" id="bars"></div>
+  </div>
+  <div class="card">
+    <h2><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l7 4"/></svg></span><span data-i18n="utilTitle"></span></h2>
+    <div class="donutwrap">
+      <svg class="donut" viewBox="0 0 160 160" role="img"><defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".55" stop-color="#a78bfa"/><stop offset="1" stop-color="#34d399"/></linearGradient></defs><circle class="track" cx="80" cy="80" r="66"></circle><circle class="prog" id="donutProg" cx="80" cy="80" r="66"></circle></svg>
+      <div class="legend" id="legend"></div>
+    </div>
+    <h3 data-i18n="logTitle"></h3><div class="log" id="eventLog"></div>
+  </div>
+</section>
+
+<nav class="tabs" id="tabs" role="tablist">
+  <button class="tab active" role="tab" aria-selected="true" data-tab="planner" data-i18n="tabPlanner"></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="calc" data-i18n="tabCalc"></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="ipam" data-i18n="tabIpam"></button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="guide" data-i18n="tabGuide"></button>
+</nav>
+
+<section class="panel active" id="panel-planner">
+  <div class="card">
+    <h2><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="11" height="6" rx="2"/><path d="M18 14v6"/></svg></span><span data-i18n="planTitle"></span></h2>
+    <p class="mut" data-i18n="planSub"></p>
+    <div class="form">
+      <div><label for="baseNet" data-i18n="baseNet"></label><input id="baseNet" class="mono" value="192.168.10.0/24" spellcheck="false"></div>
+      <div><label for="growth" data-i18n="growth"></label><input id="growth" type="number" min="0" max="500" step="1" value="20"></div>
+      <div><label for="gateway" data-i18n="gateway"></label><select id="gateway"><option value="first"></option><option value="last"></option><option value="none"></option></select></div>
+      <div><label for="allow31" data-i18n="allow31"></label><select id="allow31"><option value="no"></option><option value="yes"></option></select></div>
+    </div>
+    <div id="baseInfo"></div>
+    <h3 data-i18n="reqTitle"></h3>
+    <div class="tblwrap"><table><thead><tr><th data-i18n="thName"></th><th data-i18n="thHosts"></th><th data-i18n="thVlan"></th><th></th></tr></thead><tbody id="reqBody"></tbody></table></div>
+    <div class="rowbtns">
+      <button class="btn" id="addReq" data-i18n="addReq"></button>
+      <button class="btn" id="presetOffice" data-i18n="presetOffice"></button>
+      <button class="btn" id="presetCampus" data-i18n="presetCampus"></button>
+      <button class="btn danger" id="clearReq" data-i18n="clearReq"></button>
+    </div>
+    <div id="planAlerts" aria-live="polite"></div>
+    <h3 data-i18n="resultTitle"></h3>
+    <div class="tblwrap"><table><thead><tr>
+      <th data-i18n="thName"></th><th>CIDR</th><th data-i18n="thMask"></th><th data-i18n="thRange"></th><th data-i18n="thGateway"></th><th data-i18n="thUsable"></th><th data-i18n="thSpare"></th><th data-i18n="thEff"></th>
+    </tr></thead><tbody id="resultBody"></tbody></table></div>
+    <h3 data-i18n="freeTitle"></h3><div id="freeBlocks" class="mut"></div>
+    <div class="rowbtns">
+      <button class="btn primary" id="exportCsv" data-i18n="exportCsv"></button>
+      <button class="btn" id="exportJson" data-i18n="exportJson"></button>
+      <button class="btn" id="copyPlan" data-i18n="copyPlan"></button>
+      <button class="btn" id="saveScenario" data-i18n="saveScenario"></button>
+      <button class="btn" id="loadScenario" data-i18n="loadScenario"></button>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="panel-calc">
+  <div class="grid dash" style="margin-top:0">
+    <div class="card">
+      <h2><span class="ico"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg></span><span data-i18n="calcTitle"></span></h2>
+      <p class="mut" data-i18n="calcSub"></p>
+      <div class="form">
+        <div><label for="calcInput" data-i18n="calcInput"></label><input id="calcInput" class="mono" value="172.16.35.77/20" spellcheck="false"></div>
+        <div><label for="splitPrefix" data-i18n="splitPrefix"></label><input id="splitPrefix" type="number" min="0" max="32" value="24"></div>
+      </div>
+      <div id="calcOut"></div>
+      <h3 data-i18n="splitTitle"></h3><div id="splitOut" class="mut"></div>
+    </div>
+    <div class="card">
+      <h2><span class="ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg></span><span data-i18n="overlapTitle"></span></h2>
+      <p class="mut" data-i18n="overlapSub"></p>
+      <label for="overlapInput" data-i18n="overlapLabel"></label>
+      <textarea id="overlapInput" class="mono" spellcheck="false">192.168.10.0/25
+192.168.10.64/26
+10.0.0.0/8
+172.16.0.0/12</textarea>
+      <div id="overlapOut" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="panel-ipam">
+  <div class="card">
+    <h2><span class="ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span data-i18n="ipamTitle"></span></h2>
+    <p class="mut" data-i18n="ipamSub"></p>
+    <div class="form">
+      <div><label for="devName" data-i18n="devName"></label><input id="devName" placeholder="core-switch-01"></div>
+      <div><label for="devIp" data-i18n="devIp"></label><input id="devIp" class="mono" placeholder="192.168.10.2" spellcheck="false"></div>
+      <div><label for="devRole" data-i18n="devRole"></label><input id="devRole" placeholder="Switch / Server / Printer"></div>
+    </div>
+    <div class="rowbtns"><button class="btn primary" id="addDevice" data-i18n="addDevice"></button><button class="btn" id="exportIpam" data-i18n="exportIpam"></button></div>
+    <div id="ipamAlerts" aria-live="polite"></div>
+    <div class="tblwrap"><table><thead><tr><th data-i18n="devName"></th><th>IP</th><th data-i18n="devRole"></th><th data-i18n="thSubnet"></th><th data-i18n="thStatus"></th><th></th></tr></thead><tbody id="ipamBody"></tbody></table></div>
+    <h3 data-i18n="ipamUtil"></h3><div class="bars" id="ipamBars"></div>
+  </div>
+</section>
+
+<section class="panel" id="panel-guide">
+  <div class="card"><h2><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span><span data-i18n="guideTitle"></span></h2><div id="guideBody" class="mut"></div></div>
+</section>
+
+<footer><span data-i18n="credit"></span><br><span data-i18n="privacy"></span></footer>
+</div>
+
+<button id="sabBtn" aria-label="Sabouna AI" aria-expanded="false" aria-controls="sabPanel"><span class="eye l"><span class="pupil"></span></span><span class="eye r"><span class="pupil"></span></span></button>
+<div id="sabPanel" role="dialog" aria-label="Sabouna AI">
+  <div id="sabHead"><strong id="sabTitle">🔴 صابونة AI</strong><button class="btn small" id="sabClose" aria-label="Close">✕</button></div>
+  <div id="sabMsgs"></div><div class="chips" id="sabChips"></div>
+  <form id="sabForm"><input id="sabInput" autocomplete="off" aria-label="Sabouna AI"><button class="btn primary" type="submit" aria-label="Send">➤</button></form>
+</div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Number(n).toLocaleString("en-US");
+let lang=["ar","en"].includes(localStorage.getItem("vlsm-lang"))?localStorage.getItem("vlsm-lang"):"ar";
+const T={
+ar:{title:"مخطّط الشبكات الفرعية VLSM وIPAM",subtitle:"خطّط عناوين IPv4 الحقيقية لأقسامك وVLANاتك: تخصيص VLSM من الأكبر للأصغر، تحليل مساحة حرة، كشف تداخل، وجرد IPAM — كل الحسابات تتم فعلياً في متصفحك على بياناتك.",credit:"المبرمج مرتضى / Programmer Mortada",field:"هندسة كمبيوتر · شبكات",dashTitle:"خريطة العناوين الحية",dashSub:"كل شريط = شبكة فرعية مخصّصة بحجمها الحقيقي من الشبكة الأساسية، والأخضر الداكن مساحة حرة. مرّر فوق أي جزء لترى تفاصيله.",utilTitle:"استغلال الشبكة الأساسية",logTitle:"سجل أحداث حقيقي",tabPlanner:"مخطّط VLSM",tabCalc:"حاسبة وتداخل",tabIpam:"جرد IPAM",tabGuide:"الدليل",
+planTitle:"مخطّط VLSM",planSub:"أدخل الشبكة الأساسية واحتياجات كل قسم بعدد الأجهزة، وسيُخصَّص لكل قسم أصغر بلوك يكفيه (مع نمو مستقبلي اختياري) على حدوده الثنائية الصحيحة، من الأكبر إلى الأصغر حتى لا تضيع عناوين بين البلوكات.",baseNet:"الشبكة الأساسية CIDR",growth:"نمو مستقبلي % لكل قسم",gateway:"اتفاقية البوابة (Gateway)",allow31:"السماح بـ /31 لروابط نقطة-لنقطة",gwFirst:"أول عنوان صالح",gwLast:"آخر عنوان صالح",gwNone:"بدون بوابة",no:"لا — /30 كحد أدنى",yes:"نعم — RFC 3021",
+reqTitle:"احتياجات الأقسام / VLANs (أمثلة قابلة للتعديل — ضع أرقامك الحقيقية)",thName:"الاسم",thHosts:"أجهزة مطلوبة",thVlan:"VLAN (اختياري)",addReq:"＋ إضافة قسم",presetOffice:"مثال مكتب",presetCampus:"مثال حرم جامعي",clearReq:"مسح الكل",resultTitle:"خطة التخصيص",thMask:"القناع",thRange:"النطاق الصالح",thGateway:"البوابة",thUsable:"صالح",thSpare:"فائض",thEff:"كفاءة",freeTitle:"المساحة الحرة المتبقية (بلوكات CIDR حقيقية)",exportCsv:"تصدير CSV",exportJson:"تصدير JSON",copyPlan:"نسخ الخطة",saveScenario:"حفظ السيناريو",loadScenario:"استرجاع المحفوظ",
+calcTitle:"حاسبة شبكة فرعية",calcSub:"أدخل أي IP مع بادئة وستحسب الشبكة والبث والنطاق والقناع العكسي والتمثيل الثنائي ونوع العنوان فعلياً. (القيمة الحالية مثال قابل للتعديل)",calcInput:"IP/بادئة",splitPrefix:"قسّم إلى بادئة",splitTitle:"تقسيم متساوٍ (FLSM)",overlapTitle:"كاشف التداخل",overlapSub:"الصق شبكات CIDR (واحدة بكل سطر) قبل دمج خطط أو ربط VPN، وسيُفحص كل زوج فعلياً. (الأسطر الحالية مثال قابل للتعديل)",overlapLabel:"شبكات CIDR",
+ipamTitle:"جرد IPAM — الأجهزة وعناوينها",ipamSub:"سجّل أجهزتك الحقيقية وعناوينها؛ سيُربط كل جهاز بشبكته الفرعية من الخطة تلقائياً ويُكشف التكرار والعناوين خارج الخطة وعناوين الشبكة/البث/البوابة.",devName:"اسم الجهاز",devIp:"عنوان IP",devRole:"الدور",addDevice:"＋ إضافة جهاز",exportIpam:"تصدير الجرد CSV",thSubnet:"الشبكة الفرعية",thStatus:"الحالة",ipamUtil:"استغلال كل شبكة فرعية بالأجهزة المسجّلة",
+guideTitle:"طريقة الاستخدام خطوة بخطوة",privacy:"كل بياناتك تبقى على جهازك؛ لا تُرسل خطة شبكتك لأي خادم. الأسئلة العامة لصابونة فقط تُرسل لخدمة صابونة.",
+kTotal:"عناوين الأساس",kAlloc:"مخصّصة",kFree:"حرة",kUtil:"الاستغلال",kSubnets:"شبكات فرعية",kEff:"كفاءة التخصيص",kLargest:"أكبر بلوك حر",kDevices:"أجهزة IPAM",
+hTotal:"حجم الشبكة الأساسية",hAlloc:"مجموع بلوكات VLSM",hFree:"غير مخصّصة بعد",hUtil:"مخصّصة ÷ الأساس",hSubnets:"تم تخصيصها بنجاح",hEff:"أجهزة مع النمو ÷ صالحة",hLargest:"لأكبر قسم مستقبلي",hDevices:"مسجّلة بالجرد",
+allocated:"مخصّصة",free:"حرة",unalloc:"لم تُخصَّص",hostsWord:"جهاز",usableWord:"صالح",spareWord:"فائض",ofWord:"من",deleteWord:"حذف",noneWord:"لا شيء",
+errBase:"الشبكة الأساسية غير صالحة. الصيغة: 192.168.10.0/24",warnAligned:"تنبيه: العنوان المدخل ليس عنوان شبكة؛ تمت محاذاته إلى",errHosts:"عدد الأجهزة يجب أن يكون 1 على الأقل لكل قسم.",errFit:"لا تتسع الشبكة الأساسية لهذه الأقسام:",fitOk:"الخطة كاملة: كل الأقسام خُصّصت داخل الشبكة الأساسية دون تداخل.",
+typePrivate:"خاصة RFC1918",typePublic:"عامة",typeLoop:"Loopback",typeLink:"Link-local",typeCgnat:"CGNAT مشتركة",typeDoc:"توثيق TEST-NET",typeMulti:"Multicast",typeRes:"محجوزة",
+netWord:"الشبكة",bcastWord:"البث",wildcard:"القناع العكسي",firstWord:"أول صالح",lastWord:"آخر صالح",totalWord:"إجمالي العناوين",classWord:"النوع",binaryWord:"الثنائي (أزرق=شبكة، أخضر=أجهزة)",
+splitBad:"بادئة التقسيم يجب أن تكون أكبر من بادئة الشبكة وأصغر أو تساوي 32.",splitCount:"شبكة فرعية متساوية",splitShown:"تُعرض أول",splitTrunc:"فقط حتى لا تتجمد الصفحة؛ العدد الكلي محسوب أعلاه.",
+ovOk:"لا تداخل: كل الشبكات منفصلة.",ovBad:"تداخلات مكتشفة:",ovInvalid:"أسطر غير صالحة:",ovPairs:"زوجاً تم فحصه",ovContains:"يحتوي",ovPartial:"يتداخل جزئياً مع",
+ipamEmpty:"لا أجهزة مسجّلة بعد. أضف جهازك الأول أعلاه.",stOk:"سليم",stDup:"مكرر!",stOutside:"خارج الخطة",stNetBcast:"عنوان شبكة/بث!",stGateway:"هو البوابة",errIp:"عنوان IP غير صالح.",errDevName:"أدخل اسم الجهاز وعنوانه.",
+saved:"حُفظ السيناريو على هذا الجهاز.",loaded:"استُرجع السيناريو المحفوظ.",noSaved:"لا يوجد سيناريو محفوظ بعد.",copied:"نُسخت الخطة إلى الحافظة.",copyFail:"تعذّر النسخ التلقائي؛ صدّر CSV بدلاً من ذلك.",
+errCalc:"عنوان IP/بادئة غير صالح. الصيغة: 172.16.35.77/20",errGrowth:"النمو يجب أن يكون عدداً صحيحاً بين 0 و500.",errVlan:"VLAN يجب أن يكون عدداً صحيحاً بين 1 و4094 أو فارغاً، دون تكرار.",errName:"اسم كل قسم مطلوب.",emptyPlan:"لا أقسام بعد — أضف قسماً أو اختر مثالاً لبدء التخطيط.",ovEmpty:"أدخل شبكتين CIDR صالحتين على الأقل للفحص.",ovEqual:"مطابقة (مكررة)",ovAligned:"حُوذيت إلى",ovCap:"تُعرض أول 100 نتيجة فقط؛ المجموع",stNoPlan:"لا خطة صالحة",typeBench:"قياس أداء Benchmarking",typeBcast:"بث محدود",exportErr:"صحّح الخطة أولاً قبل التصدير أو النسخ.",rolePh:"سويتش / سيرفر / طابعة",dupWarn:"تنبيه: هذا العنوان مسجّل مسبقاً لجهاز آخر.",logStart:"بدأ المخطّط وحسب الخطة الحالية.",logPlan:"أُعيد حساب خطة VLSM",logExport:"تم التصدير",logDevice:"أُضيف جهاز للجرد",logLang:"بُدّلت اللغة",
+guide:`<ol style="line-height:2">
+<li><b>الشبكة الأساسية:</b> أدخل بلوك CIDR الذي تملكه فعلياً (مثلاً 192.168.10.0/24 لمكتب، أو 10.20.0.0/16 لحرم).</li>
+<li><b>النمو:</b> نسبة تُضاف لعدد أجهزة كل قسم قبل اختيار حجم البلوك، حتى لا تختنق الشبكة بعد سنة.</li>
+<li><b>الأقسام:</b> اسم + عدد أجهزة حقيقي (+ VLAN اختياري). تُرتَّب تلقائياً من الأكبر للأصغر وتُخصَّص على حدود ثنائية صحيحة.</li>
+<li><b>البوابة:</b> اختر اتفاقيتك (أول/آخر عنوان صالح) وستظهر لكل شبكة. فعّل /31 فقط لروابط راوتر-لراوتر (RFC 3021).</li>
+<li><b>لوحة التحكم:</b> الاستغلال والكفاءة وأكبر بلوك حر تُحسب لحظياً من خطتك. كفاءة منخفضة تعني فائضاً كبيراً داخل البلوكات.</li>
+<li><b>المساحة الحرة:</b> تُفكَّك إلى بلوكات CIDR حقيقية جاهزة لأقسام مستقبلية أو لتلخيص المسارات.</li>
+<li><b>حاسبة وتداخل:</b> افحص أي IP/بادئة وقسّمها بالتساوي، والصق شبكات لاكتشاف التداخل قبل ربط VPN أو دمج فروع.</li>
+<li><b>IPAM:</b> سجّل أجهزتك؛ التكرار أو الخروج عن الخطة أو استخدام عنوان شبكة/بث/بوابة يُعلَّم فوراً.</li>
+<li><b>التصدير:</b> CSV/JSON للتوثيق أو الاستيراد في أدوات IPAM، وحفظ سيناريو على جهازك.</li></ol>
+<p><b>الصدق:</b> هذه أداة تخطيط حسابية؛ لا تكتشف أجهزة حية ولا تقرأ راوترك. تحقق من الملكية الفعلية للبلوك قبل التطبيق على شبكة إنتاج.</p>`,
+sabHello:"أهلاً! أنا صابونة AI 🔴 اسألني عن خطتك الحالية أو كيف تستخدم أي ميزة، أو أي سؤال عام.",sabPh:"اسأل صابونة…",sabThink:"صابونة تفكّر",sabFail:"تعذّر الوصول لخدمة صابونة العامة الآن. أسئلة المشروع وبياناتك ما زالت تُجاب محلياً هنا.",
+chips:["ما هذا المشروع؟","اشرح خطتي الحالية","ما أكبر بلوك حر؟","كيف أكشف التداخل؟"]},
+en:{title:"Subnet VLSM & IPAM Planner",subtitle:"Plan real IPv4 addressing for your departments and VLANs: largest-first VLSM allocation, free-space analysis, overlap detection and an IPAM inventory — every calculation runs for real in your browser on your data.",credit:"Programmer Mortada / المبرمج مرتضى",field:"Computer Engineering · Networks",dashTitle:"Live address map",dashSub:"Each segment is an allocated subnet at its true size within the base network; dark green is free space. Hover any segment for details.",utilTitle:"Base network utilization",logTitle:"Real event log",tabPlanner:"VLSM Planner",tabCalc:"Calculator & Overlap",tabIpam:"IPAM Inventory",tabGuide:"Guide",
+planTitle:"VLSM Planner",planSub:"Enter your base network and each department's device count; each gets the smallest block that fits (with optional growth) on its correct binary boundary, largest first so no addresses are wasted between blocks.",baseNet:"Base network CIDR",growth:"Future growth % per department",gateway:"Gateway convention",allow31:"Allow /31 for point-to-point links",gwFirst:"First usable address",gwLast:"Last usable address",gwNone:"No gateway",no:"No — /30 minimum",yes:"Yes — RFC 3021",
+reqTitle:"Department / VLAN requirements (editable examples — enter your real numbers)",thName:"Name",thHosts:"Devices needed",thVlan:"VLAN (optional)",addReq:"+ Add department",presetOffice:"Office example",presetCampus:"Campus example",clearReq:"Clear all",resultTitle:"Allocation plan",thMask:"Mask",thRange:"Usable range",thGateway:"Gateway",thUsable:"Usable",thSpare:"Spare",thEff:"Efficiency",freeTitle:"Remaining free space (real CIDR blocks)",exportCsv:"Export CSV",exportJson:"Export JSON",copyPlan:"Copy plan",saveScenario:"Save scenario",loadScenario:"Restore saved",
+calcTitle:"Subnet calculator",calcSub:"Enter any IP with a prefix to compute network, broadcast, range, wildcard mask, binary form and address type for real. (Current value is an editable example.)",calcInput:"IP/prefix",splitPrefix:"Split into prefix",splitTitle:"Equal split (FLSM)",overlapTitle:"Overlap detector",overlapSub:"Paste CIDR networks (one per line) before merging plans or joining a VPN; every pair is actually checked. (Current lines are an editable example.)",overlapLabel:"CIDR networks",
+ipamTitle:"IPAM inventory — devices & addresses",ipamSub:"Register your real devices and addresses; each is auto-matched to its subnet from the plan, and duplicates, out-of-plan, network/broadcast and gateway addresses are flagged.",devName:"Device name",devIp:"IP address",devRole:"Role",addDevice:"+ Add device",exportIpam:"Export inventory CSV",thSubnet:"Subnet",thStatus:"Status",ipamUtil:"Per-subnet utilization by registered devices",
+guideTitle:"Step-by-step usage",privacy:"All your data stays on your device; your network plan is never sent to a server. Only general questions to Sabouna go to the Sabouna service.",
+kTotal:"Base addresses",kAlloc:"Allocated",kFree:"Free",kUtil:"Utilization",kSubnets:"Subnets",kEff:"Allocation efficiency",kLargest:"Largest free block",kDevices:"IPAM devices",
+hTotal:"Base network size",hAlloc:"Sum of VLSM blocks",hFree:"Not yet allocated",hUtil:"Allocated ÷ base",hSubnets:"Allocated successfully",hEff:"Growth-adjusted ÷ usable",hLargest:"For the biggest future dept",hDevices:"In the inventory",
+allocated:"Allocated",free:"Free",unalloc:"Not allocated",hostsWord:"devices",usableWord:"usable",spareWord:"spare",ofWord:"of",deleteWord:"Delete",noneWord:"None",
+errBase:"Invalid base network. Format: 192.168.10.0/24",warnAligned:"Note: the entered address is not a network address; aligned to",errHosts:"Device count must be at least 1 for every department.",errFit:"The base network cannot fit these departments:",fitOk:"Complete plan: every department allocated inside the base network with no overlap.",
+typePrivate:"Private RFC1918",typePublic:"Public",typeLoop:"Loopback",typeLink:"Link-local",typeCgnat:"Shared CGNAT",typeDoc:"Documentation TEST-NET",typeMulti:"Multicast",typeRes:"Reserved",
+netWord:"Network",bcastWord:"Broadcast",wildcard:"Wildcard mask",firstWord:"First usable",lastWord:"Last usable",totalWord:"Total addresses",classWord:"Type",binaryWord:"Binary (blue=network, green=host)",
+splitBad:"Split prefix must be greater than the network prefix and at most 32.",splitCount:"equal subnets",splitShown:"Showing first",splitTrunc:"only, so the page stays responsive; the full count is computed above.",
+ovOk:"No overlaps: all networks are disjoint.",ovBad:"Overlaps found:",ovInvalid:"Invalid lines:",ovPairs:"pairs checked",ovContains:"contains",ovPartial:"partially overlaps",
+ipamEmpty:"No devices registered yet. Add your first device above.",stOk:"OK",stDup:"Duplicate!",stOutside:"Outside plan",stNetBcast:"Network/broadcast!",stGateway:"Is the gateway",errIp:"Invalid IP address.",errDevName:"Enter the device name and address.",
+saved:"Scenario saved on this device.",loaded:"Saved scenario restored.",noSaved:"No saved scenario yet.",copied:"Plan copied to clipboard.",copyFail:"Automatic copy failed; export CSV instead.",
+errCalc:"Invalid IP/prefix. Format: 172.16.35.77/20",errGrowth:"Growth must be an integer between 0 and 500.",errVlan:"VLAN must be an integer 1–4094 or empty, with no duplicates.",errName:"Every department needs a name.",emptyPlan:"No departments yet — add one or pick an example to start planning.",ovEmpty:"Enter at least two valid CIDR networks to check.",ovEqual:"is identical to (duplicate)",ovAligned:"aligned to",ovCap:"Showing first 100 results only; total",stNoPlan:"No valid plan",typeBench:"Benchmarking",typeBcast:"Limited broadcast",exportErr:"Fix the plan first before exporting or copying.",rolePh:"Switch / Server / Printer",dupWarn:"Warning: this address is already registered to another device.",logStart:"Planner started and computed the current plan.",logPlan:"VLSM plan recomputed",logExport:"Exported",logDevice:"Device added to inventory",logLang:"Language switched",
+guide:`<ol style="line-height:2">
+<li><b>Base network:</b> enter the CIDR block you actually own (e.g. 192.168.10.0/24 for an office, 10.20.0.0/16 for a campus).</li>
+<li><b>Growth:</b> a percentage added to each department's device count before sizing its block, so the network does not choke in a year.</li>
+<li><b>Departments:</b> name + real device count (+ optional VLAN). They are auto-sorted largest-first and allocated on correct binary boundaries.</li>
+<li><b>Gateway:</b> pick your convention (first/last usable). Enable /31 only for router-to-router links (RFC 3021).</li>
+<li><b>Dashboard:</b> utilization, efficiency and largest free block are computed live from your plan. Low efficiency means large spare capacity inside blocks.</li>
+<li><b>Free space:</b> decomposed into real CIDR blocks, ready for future departments or route summarization.</li>
+<li><b>Calculator & overlap:</b> inspect any IP/prefix, split it equally, and paste networks to find overlaps before a VPN or branch merge.</li>
+<li><b>IPAM:</b> register devices; duplicates, out-of-plan addresses and network/broadcast/gateway use are flagged instantly.</li>
+<li><b>Export:</b> CSV/JSON for documentation or IPAM import, plus scenario saving on your device.</li></ol>
+<p><b>Honesty:</b> this is a planning calculator; it does not discover live devices or read your router. Verify you truly own the block before applying it to production.</p>`,
+sabHello:"Hi! I'm Sabouna AI 🔴 Ask me about your current plan, how any feature works, or any general question.",sabPh:"Ask Sabouna…",sabThink:"Sabouna is thinking",sabFail:"The general Sabouna service is unreachable right now. Project and data questions are still answered locally here.",
+chips:["What is this project?","Explain my current plan","What is the largest free block?","How do I detect overlaps?"]}
+};
+const t=k=>T[lang][k]||k;
+/* ---------- IP math (exact integers) ---------- */
+function parseIp(s){const p=String(s).trim().split(".");if(p.length!==4)return null;let n=0;for(const x of p){if(!/^\d{1,3}$/.test(x))return null;const v=+x;if(v>255||(x.length>1&&x[0]==="0"))return null;n=n*256+v}return n}
+function ipStr(n){return [Math.floor(n/16777216)%256,Math.floor(n/65536)%256,Math.floor(n/256)%256,n%256].join(".")}
+function parseCidr(s){const m=String(s).trim().match(/^(\d+\.\d+\.\d+\.\d+)\/(\d{1,2})$/);if(!m)return null;const ip=parseIp(m[1]),pfx=+m[2];if(ip===null||pfx>32)return null;const size=Math.pow(2,32-pfx),net=Math.floor(ip/size)*size;return{ip,pfx,size,net,end:net+size-1,aligned:ip===net}}
+function maskStr(pfx){return ipStr(pfx===0?0:4294967296-Math.pow(2,32-pfx))}
+function usableOf(pfx,size){return pfx===32?1:pfx===31?2:size-2}
+function rangeOf(net,pfx,size){if(pfx>=31)return[net,net+size-1];return[net+1,net+size-2]}
+function addrType(ip){const a=Math.floor(ip/16777216),b=Math.floor(ip/65536)%256,c=Math.floor(ip/256)%256;
+ if(ip===4294967295)return t("typeBcast");
+ if(a===10||(a===172&&b>=16&&b<=31)||(a===192&&b===168))return t("typePrivate");
+ if(a===127)return t("typeLoop"); if(a===169&&b===254)return t("typeLink");
+ if(a===100&&b>=64&&b<=127)return t("typeCgnat");
+ if((a===192&&b===0&&c===2)||(a===198&&b===51&&c===100)||(a===203&&b===0&&c===113))return t("typeDoc");
+ if(a===198&&(b===18||b===19))return t("typeBench");
+ if(a>=224&&a<=239)return t("typeMulti"); if(a===0||a>=240)return t("typeRes"); return t("typePublic")}
+function decomposeFree(start,end){const out=[];let cur=start;while(cur<=end){let maxSize=1;while(cur%(maxSize*2)===0&&cur+maxSize*2-1<=end)maxSize*=2;while(cur+maxSize-1>end)maxSize/=2;const pfx=32-Math.log2(maxSize);out.push({net:cur,pfx,size:maxSize});cur+=maxSize}return out}
+/* ---------- state ---------- */
+let reqs=[{name:"الإدارة / Management",hosts:40,vlan:10},{name:"الموظفون / Staff",hosts:45,vlan:20},{name:"الضيوف / Guests",hosts:25,vlan:30},{name:"الصوت / Voice",hosts:18,vlan:40},{name:"رابط WAN / WAN Link",hosts:2,vlan:""}];
+let devices=[];try{const _d=JSON.parse(localStorage.getItem("vlsm-ipam")||"[]");if(Array.isArray(_d))devices=_d.filter(d=>d&&typeof d.name==="string"&&typeof d.ip==="string")}catch(e){devices=[]}
+let plan=null;const logs=[];
+function log(msg){logs.unshift(new Date().toLocaleTimeString(lang==="ar"?"ar-IQ":"en-GB")+" — "+msg);if(logs.length>30)logs.pop();renderLog()}
+function renderLog(){$("#eventLog").innerHTML=logs.map(x=>`<div>${esc(x)}</div>`).join("")}
+function computePlan(){
+ const base=parseCidr($("#baseNet").value),growthRaw=$("#growth").value,growth=+growthRaw,allow31=$("#allow31").value==="yes",gwMode=$("#gateway").value;
+ if(!base)return{error:t("errBase")};
+ if(growthRaw===""||!Number.isInteger(growth)||growth<0||growth>500)return{error:t("errGrowth"),base};
+ const items=reqs.map((r,i)=>{const hosts=+r.hosts;const eff=Math.max(1,Math.floor((hosts*(100+growth)+99)/100));
+   let size,pfx;if(allow31&&eff<=2){size=2;pfx=31}else{size=4;while(size-2<eff)size*=2;pfx=32-Math.log2(size)}
+   return{...r,idx:i,hosts,eff,size,pfx,usable:usableOf(pfx,size)}});
+ if(items.some(x=>!Number.isInteger(x.hosts)||x.hosts<1||x.hosts>4294967294))return{error:t("errHosts"),base};
+ if(items.some(x=>!String(x.name||"").trim()))return{error:t("errName"),base};
+ const vlans=items.map(x=>x.vlan).filter(v=>v!==""&&v!==null&&v!==undefined);
+ if(vlans.some(v=>!Number.isInteger(+v)||+v<1||+v>4094)||new Set(vlans.map(String)).size!==vlans.length)return{error:t("errVlan"),base};
+ const sorted=[...items].sort((a,b)=>b.size-a.size||a.idx-b.idx);
+ let cursor=base.net;const alloc=[],unalloc=[];
+ for(const it of sorted){if(cursor+it.size-1<=base.end){const[lo,hi]=rangeOf(cursor,it.pfx,it.size);
+   const gw=gwMode==="none"?null:(gwMode==="last"?hi:lo);
+   alloc.push({...it,net:cursor,end:cursor+it.size-1,lo,hi,gw,cidr:ipStr(cursor)+"/"+it.pfx});cursor+=it.size}else unalloc.push(it)}
+ const allocSize=alloc.reduce((s,x)=>s+x.size,0),freeSize=base.size-allocSize;
+ const freeBlocks=freeSize>0?decomposeFree(cursor,base.end):[];
+ const needed=items.reduce((s,x)=>s+x.eff,0),usableSum=items.reduce((s,x)=>s+x.usable,0);
+ return{base,alloc,unalloc,freeBlocks,allocSize,freeSize,util:base.size?allocSize/base.size*100:0,efficiency:usableSum?needed/usableSum*100:null,largestFree:freeBlocks.reduce((m,b)=>Math.max(m,b.size),0),cursor,growth};
+}
+const COLORS=["#22d3ee","#a78bfa","#34d399","#fbbf24","#fb7185","#60a5fa","#f472b6","#2dd4bf","#facc15","#818cf8"];
+function render(){
+ plan=computePlan();
+ const p=plan,ok=!p.error;
+ const kpis=[
+  ["kTotal",ok?fmt(p.base.size):"—","hTotal","M4 6h16M4 12h16M4 18h10"],
+  ["kAlloc",ok?fmt(p.allocSize):"—","hAlloc","M5 12l4 4L19 6"],
+  ["kFree",ok?fmt(p.freeSize):"—","hFree","M12 3v18M3 12h18"],
+  ["kUtil",ok?p.util.toFixed(1)+"%":"—","hUtil","M4 19V5M4 15c4-6 8 2 12-4"],
+  ["kSubnets",ok?fmt(p.alloc.length)+(p.unalloc.length?" +"+p.unalloc.length+" ✕":""):"—","hSubnets","rect"],
+  ["kEff",ok&&p.efficiency!==null?p.efficiency.toFixed(1)+"%":"—","hEff","M13 2L4 14h6l-1 8 9-12h-6z"],
+  ["kLargest",ok?(p.largestFree?"/"+(32-Math.log2(p.largestFree))+" · "+fmt(p.largestFree):"0"):"—","hLargest","M4 4h16v16H4z"],
+  ["kDevices",fmt(devices.length),"hDevices","M12 3a7 7 0 1 0 7 7M12 8v4l3 2"]];
+ $("#kpis").innerHTML=kpis.map(([k,v,h,path],i)=>`<div class="card kpi" style="animation-delay:${i*60}ms"><div class="lab"><span class="ico ${i===3?"pulse":""}"><svg viewBox="0 0 24 24">${path==="rect"?'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M11 7h6a2 2 0 0 1 2 2v4M13 17H7a2 2 0 0 1-2-2v-4"/>':`<path d="${path}"/>`}</svg></span>${t(k)}</div><div class="val">${esc(v)}</div><div class="hint">${t(h)}</div></div>`).join("");
+ /* map + bars + donut */
+ if(ok){
+  $("#addrMap").innerHTML=p.alloc.map((a,i)=>`<div style="width:${a.size/p.base.size*100}%;background:${COLORS[i%COLORS.length]}" title="${esc(a.name)} — ${a.cidr} (${fmt(a.size)})"></div>`).join("")+(p.freeSize?`<div style="width:${p.freeSize/p.base.size*100}%;background:rgba(52,211,153,.22)" title="${t("free")}: ${fmt(p.freeSize)}"></div>`:"");
+  $("#bars").innerHTML=p.alloc.map((a,i)=>`<div class="bar-row"><span>${esc(a.name)}</span><div class="bar"><i style="width:${a.usable?a.eff/a.usable*100:0}%;background:${COLORS[i%COLORS.length]}"></i></div><span class="mono">${a.cidr}</span></div>`).join("")||`<div class="mut">${t("noneWord")}</div>`;
+  const C=2*Math.PI*66;const prog=$("#donutProg");prog.style.strokeDasharray=C;prog.style.strokeDashoffset=C*(1-p.util/100);
+  $("#legend").innerHTML=`<div><span class="dot" style="background:#22d3ee"></span>${t("allocated")}: <b>${fmt(p.allocSize)}</b> (${p.util.toFixed(1)}%)</div><div><span class="dot" style="background:rgba(52,211,153,.4)"></span>${t("free")}: <b>${fmt(p.freeSize)}</b> (${(100-p.util).toFixed(1)}%)</div><div>${t("baseNet")}: <b class="mono">${ipStr(p.base.net)}/${p.base.pfx}</b> · ${addrType(p.base.net)}</div>`;
+ }else{$("#addrMap").innerHTML="";$("#bars").innerHTML="";$("#legend").innerHTML=`<div class="alert bad">${esc(p.error)}</div>`;$("#donutProg").style.strokeDashoffset=2*Math.PI*66}
+ /* base info + alerts */
+ $("#baseInfo").innerHTML=ok&&!p.base.aligned?`<div class="alert warn">${t("warnAligned")} <b class="mono">${ipStr(p.base.net)}/${p.base.pfx}</b></div>`:"";
+ $("#planAlerts").innerHTML=!ok?`<div class="alert bad">${esc(p.error)}</div>`:(!p.alloc.length&&!p.unalloc.length?`<div class="alert warn">${t("emptyPlan")}</div>`:(p.unalloc.length?`<div class="alert bad">${t("errFit")} ${p.unalloc.map(x=>esc(x.name)+" ("+fmt(x.eff)+" "+t("hostsWord")+")").join(lang==="ar"?"، ":", ")}</div>`:`<div class="alert ok">✓ ${t("fitOk")}</div>`));
+ /* results */
+ $("#resultBody").innerHTML=ok?p.alloc.map(a=>`<tr><td><b>${esc(a.name)}</b>${a.vlan?` <span class="pill">VLAN ${esc(a.vlan)}</span>`:""}<br><span class="mut small">${fmt(a.hosts)} ${t("hostsWord")}${p.growth?" → "+fmt(a.eff):""}</span></td><td class="mono"><b>${a.cidr}</b></td><td class="mono">${maskStr(a.pfx)}</td><td class="mono">${ipStr(a.lo)} – ${ipStr(a.hi)}</td><td class="mono">${a.gw===null?"—":ipStr(a.gw)}</td><td>${fmt(a.usable)}</td><td>${fmt(a.usable-a.eff)}</td><td><span class="pill ${a.eff/a.usable>=.7?"ok":a.eff/a.usable>=.4?"warn":"bad"}">${(a.eff/a.usable*100).toFixed(0)}%</span></td></tr>`).join(""):"";
+ $("#freeBlocks").innerHTML=ok?(p.freeBlocks.length?p.freeBlocks.map(b=>`<span class="pill ok mono" style="margin:3px">${ipStr(b.net)}/${b.pfx} · ${fmt(b.size)}</span>`).join(""):`<span class="pill warn">${t("noneWord")}</span>`):"";
+ renderCalc();renderOverlap();renderIpam();
+}
+function renderReqs(){
+ $("#reqBody").innerHTML=reqs.map((r,i)=>`<tr><td><input aria-label="${t("thName")}" data-r="${i}" data-f="name" value="${esc(r.name)}"></td><td><input aria-label="${t("thHosts")}" data-r="${i}" data-f="hosts" type="number" min="1" value="${esc(r.hosts)}"></td><td><input aria-label="VLAN" data-r="${i}" data-f="vlan" type="number" min="1" max="4094" value="${esc(r.vlan)}"></td><td><button class="btn small danger" aria-label="${t("deleteWord")} ${esc(r.name)}" data-del="${i}">${t("deleteWord")}</button></td></tr>`).join("");
+ $$("#reqBody input").forEach(inp=>inp.addEventListener("input",()=>{reqs[+inp.dataset.r][inp.dataset.f]=inp.dataset.f==="name"?inp.value:inp.value;render()}));
+ $$("#reqBody [data-del]").forEach(b=>b.onclick=()=>{reqs.splice(+b.dataset.del,1);renderReqs();render()});
+}
+function renderCalc(){
+ const c=parseCidr($("#calcInput").value),out=$("#calcOut"),sp=$("#splitOut");
+ if(!c){out.innerHTML=`<div class="alert bad">${t("errCalc")}</div>`;sp.innerHTML="";return}
+ const[lo,hi]=rangeOf(c.net,c.pfx,c.size);
+ const bin=n=>[24,16,8,0].map(s=>(Math.floor(n/Math.pow(2,s))%256).toString(2).padStart(8,"0")).join(".");
+ const b=bin(c.ip);let bi=0;const colored=[...b].map(ch=>{if(ch===".")return ch;const cls=bi<c.pfx?"b":"span";bi++;return`<${cls}>${ch}</${cls}>`}).join("");
+ const rows=[[t("netWord"),ipStr(c.net)+"/"+c.pfx],[t("bcastWord"),ipStr(c.end)],[t("thMask"),maskStr(c.pfx)],[t("wildcard"),ipStr(c.size-1)],[t("firstWord"),ipStr(lo)],[t("lastWord"),ipStr(hi)],[t("totalWord"),fmt(c.size)],[t("thUsable"),fmt(usableOf(c.pfx,c.size))],[t("classWord"),addrType(c.ip)]];
+ out.innerHTML=`<div class="tblwrap"><table>${rows.map(([k,v])=>`<tr><th>${k}</th><td class="mono"><b>${esc(v)}</b></td></tr>`).join("")}</table></div><p class="small mut">${t("binaryWord")}</p><div class="mono bin">${colored}</div>`;
+ const np=+$("#splitPrefix").value;
+ if(!Number.isInteger(np)||np<=c.pfx||np>32){sp.innerHTML=`<div class="alert warn">${t("splitBad")}</div>`;return}
+ const count=Math.pow(2,np-c.pfx),size=Math.pow(2,32-np),show=Math.min(count,256);
+ let html=`<p><b>${fmt(count)}</b> ${t("splitCount")} · /${np} · ${fmt(usableOf(np,size))} ${t("usableWord")}</p><div>`;
+ for(let i=0;i<show;i++)html+=`<span class="pill mono" style="margin:3px">${ipStr(c.net+i*size)}/${np}</span>`;
+ html+="</div>"+(count>show?`<p class="small">${t("splitShown")} ${show} ${t("splitTrunc")}</p>`:"");
+ sp.innerHTML=html;
+}
+function renderOverlap(){
+ const lines=$("#overlapInput").value.split(/\n/).map(x=>x.trim()).filter(Boolean).slice(0,2000);
+ const nets=[],bad=[];for(const l of lines){const c=parseCidr(l);if(c)nets.push({label:l,...c});else bad.push(l)}
+ const hits=[];let pairs=0,hitCount=0;
+ for(let i=0;i<nets.length;i++)for(let j=i+1;j<nets.length;j++){pairs++;const a=nets[i],b=nets[j];
+  if(a.net<=b.end&&b.net<=a.end){hitCount++;if(hits.length<100){
+   if(a.net===b.net&&a.end===b.end)hits.push(`<span class="mono">${esc(a.label)}</span> ${t("ovEqual")} <span class="mono">${esc(b.label)}</span>`);
+   else{const big=a.size>=b.size?a:b,small=big===a?b:a;hits.push(`<span class="mono">${esc(big.label)}</span> ${t("ovContains")} <span class="mono">${esc(small.label)}</span>`)}}}}
+ const unaligned=nets.filter(n=>!n.aligned);
+ $("#overlapOut").innerHTML=(nets.length<2?`<div class="alert warn">${t("ovEmpty")}</div>`:(hitCount?`<div class="alert bad">${t("ovBad")}<br>${hits.join("<br>")}${hitCount>100?`<br>${t("ovCap")}: ${fmt(hitCount)}`:""}</div>`:`<div class="alert ok">✓ ${t("ovOk")} (${pairs} ${t("ovPairs")})</div>`))
+  +(unaligned.length?`<div class="alert warn">${unaligned.map(n=>`<span class="mono">${esc(n.label)}</span> ${t("ovAligned")} <span class="mono">${ipStr(n.net)}/${n.pfx}</span>`).join("<br>")}</div>`:"")
+  +(bad.length?`<div class="alert warn">${t("ovInvalid")} ${bad.map(esc).join(lang==="ar"?"، ":", ")}</div>`:"");
+}
+let dupSet=new Set();
+function refreshDups(){const counts=new Map();devices.forEach(d=>{const ip=parseIp(d.ip);if(ip!==null)counts.set(ip,(counts.get(ip)||0)+1)});dupSet=new Set([...counts].filter(([,n])=>n>1).map(([ip])=>ip))}
+function deviceStatus(d){
+ const ip=parseIp(d.ip);if(ip===null)return{badges:[["bad",t("errIp")]],subnet:null,ok:false};
+ const badges=[];if(dupSet.has(ip))badges.push(["bad",t("stDup")]);
+ if(!plan||plan.error){badges.push(["warn",t("stNoPlan")]);return{badges,subnet:null,ok:false}}
+ const s=findSubnet(ip);if(!s)badges.push(["warn",t("stOutside")]);
+ else{if(s.pfx<31&&(ip===s.net||ip===s.end))badges.push(["bad",t("stNetBcast")]);
+      if(s.gw===ip)badges.push(["warn",t("stGateway")])}
+ if(!badges.length)badges.push(["ok",t("stOk")]);
+ return{badges,subnet:s,ok:badges.length===1&&badges[0][0]==="ok"};
+}
+function findSubnet(ip){return plan&&plan.alloc?plan.alloc.find(a=>ip>=a.net&&ip<=a.end)||null:null}
+function renderIpam(){
+ refreshDups();
+ const body=$("#ipamBody");
+ body.innerHTML=devices.length?devices.map((d,i)=>{const st=deviceStatus(d);return`<tr><td><b>${esc(d.name)}</b></td><td class="mono">${esc(d.ip)}</td><td>${esc(d.role||"—")}</td><td>${st.subnet?`<span class="pill mono">${st.subnet.cidr}</span> ${esc(st.subnet.name)}`:"—"}</td><td>${st.badges.map(([c,l])=>`<span class="pill ${c}">${l}</span>`).join(" ")}</td><td><button class="btn small danger" aria-label="${t("deleteWord")} ${esc(d.name)}" data-ddev="${i}">${t("deleteWord")}</button></td></tr>`}).join(""):`<tr><td colspan="6" class="mut">${t("ipamEmpty")}</td></tr>`;
+ $$("#ipamBody [data-ddev]").forEach(b=>b.onclick=()=>{devices.splice(+b.dataset.ddev,1);saveDevices();render()});
+ $("#ipamBars").innerHTML=plan&&plan.alloc&&plan.alloc.length?plan.alloc.map((a,i)=>{
+  const seen=new Set();devices.forEach(d=>{const ip=parseIp(d.ip);if(ip!==null&&ip>=a.net&&ip<=a.end&&!(a.pfx<31&&(ip===a.net||ip===a.end)))seen.add(ip)});
+  const n=seen.size;
+  return`<div class="bar-row"><span>${esc(a.name)}</span><div class="bar"><i style="width:${a.usable?Math.min(100,n/a.usable*100):0}%;background:${COLORS[i%COLORS.length]}"></i></div><span>${n} / ${fmt(a.usable)}</span></div>`}).join(""):`<div class="mut">${plan&&plan.error?t("stNoPlan"):t("emptyPlan")}</div>`;
+}
+function saveDevices(){try{localStorage.setItem("vlsm-ipam",JSON.stringify(devices))}catch(e){}}
+function download(name,content,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([type.includes("csv")?"\uFEFF"+content:content],{type:type+";charset=utf-8"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);log(t("logExport")+": "+name)}
+const csvCell=v=>{let s=String(v??"");if(/^\s*[=+\-@|%]/.test(s))s="'"+s;return`"${s.replace(/"/g,'""')}"`};
+function planCsv(){if(!plan||plan.error)return"";const rows=[["type","name","vlan","devices_needed","with_growth","cidr","mask","first_usable","last_usable","gateway","usable","spare"]];
+ plan.alloc.forEach(a=>rows.push(["subnet",a.name,a.vlan,a.hosts,a.eff,a.cidr,maskStr(a.pfx),ipStr(a.lo),ipStr(a.hi),a.gw===null?"":ipStr(a.gw),a.usable,a.usable-a.eff]));
+ plan.unalloc.forEach(a=>rows.push(["unallocated",a.name,a.vlan,a.hosts,a.eff,"","","","","",a.usable,""]));
+ plan.freeBlocks.forEach(b=>rows.push(["free","","","","",ipStr(b.net)+"/"+b.pfx,maskStr(b.pfx),"","","",usableOf(b.pfx,b.size),""]));
+ return rows.map(r=>r.map(csvCell).join(",")).join("\n")}
+/* ---------- events ---------- */
+["baseNet","growth","gateway","allow31"].forEach(id=>$("#"+id).addEventListener("input",render));
+["calcInput","splitPrefix"].forEach(id=>$("#"+id).addEventListener("input",renderCalc));
+$("#overlapInput").addEventListener("input",renderOverlap);
+$("#addReq").onclick=()=>{reqs.push({name:lang==="ar"?"قسم جديد":"New department",hosts:10,vlan:""});renderReqs();render()};
+$("#clearReq").onclick=()=>{reqs=[];renderReqs();render()};
+$("#presetOffice").onclick=()=>{reqs=[{name:"الإدارة / Management",hosts:40,vlan:10},{name:"الموظفون / Staff",hosts:45,vlan:20},{name:"الضيوف / Guests",hosts:25,vlan:30},{name:"الصوت / Voice",hosts:18,vlan:40},{name:"رابط WAN / WAN Link",hosts:2,vlan:""}];$("#baseNet").value="192.168.10.0/24";$("#growth").value=20;$("#gateway").value="first";$("#allow31").value="no";renderReqs();render();log(t("logPlan"))};
+$("#presetCampus").onclick=()=>{reqs=[{name:"الهندسة / Engineering",hosts:1200,vlan:10},{name:"الطب / Medicine",hosts:700,vlan:20},{name:"المكتبة / Library",hosts:300,vlan:30},{name:"سكن الطلاب / Dorms",hosts:2000,vlan:40},{name:"الكاميرات / CCTV",hosts:180,vlan:50},{name:"الضيوف / Guests",hosts:400,vlan:60}];$("#baseNet").value="10.20.0.0/16";$("#growth").value=20;$("#gateway").value="first";$("#allow31").value="no";renderReqs();render();log(t("logPlan"))};
+$("#exportCsv").onclick=()=>{if(!plan||plan.error){alert(t("exportErr"));return}download("vlsm-plan.csv",planCsv(),"text/csv")};
+$("#exportJson").onclick=()=>{if(!plan||plan.error){alert(t("exportErr"));return}download("vlsm-plan.json",JSON.stringify({base:ipStr(plan.base.net)+"/"+plan.base.pfx,growthPercent:plan.growth,utilizationPercent:+plan.util.toFixed(2),subnets:plan.alloc.map(a=>({name:a.name,vlan:a.vlan===""||a.vlan==null?null:+a.vlan,devices:a.hosts,withGrowth:a.eff,cidr:a.cidr,mask:maskStr(a.pfx),firstUsable:ipStr(a.lo),lastUsable:ipStr(a.hi),gateway:a.gw===null?null:ipStr(a.gw),usable:a.usable,spare:a.usable-a.eff})),freeBlocks:plan.freeBlocks.map(b=>ipStr(b.net)+"/"+b.pfx),gatewayMode:$("#gateway").value,allow31:$("#allow31").value==="yes",efficiencyPercent:plan.efficiency===null?null:+plan.efficiency.toFixed(2),unallocated:plan.unalloc.map(x=>({name:x.name,devices:x.hosts,withGrowth:x.eff}))},null,2),"application/json")};
+$("#copyPlan").onclick=async()=>{if(!plan||plan.error){alert(t("exportErr"));return}try{await navigator.clipboard.writeText(planCsv());alert(t("copied"))}catch(e){alert(t("copyFail"))}};
+$("#saveScenario").onclick=()=>{try{localStorage.setItem("vlsm-scenario",JSON.stringify({base:$("#baseNet").value,growth:$("#growth").value,gateway:$("#gateway").value,allow31:$("#allow31").value,reqs,calc:$("#calcInput").value,split:$("#splitPrefix").value,overlap:$("#overlapInput").value}));alert(t("saved"))}catch(e){alert(t("exportErr"))}};
+$("#loadScenario").onclick=()=>{const s=localStorage.getItem("vlsm-scenario");if(!s){alert(t("noSaved"));return}
+ let o;try{o=JSON.parse(s)}catch(e){alert(t("exportErr"));return}
+ if(!o||!Array.isArray(o.reqs)){alert(t("exportErr"));return}
+ $("#baseNet").value=o.base||"";$("#growth").value=o.growth??20;$("#gateway").value=["first","last","none"].includes(o.gateway)?o.gateway:"first";$("#allow31").value=o.allow31==="yes"?"yes":"no";
+ if(o.calc)$("#calcInput").value=o.calc;if(o.split)$("#splitPrefix").value=o.split;if(o.overlap)$("#overlapInput").value=o.overlap;
+ reqs=o.reqs.filter(r=>r&&typeof r==="object").map(r=>({name:String(r.name||""),hosts:r.hosts,vlan:r.vlan??""}));renderReqs();render();alert(t("loaded"))};
+$("#addDevice").onclick=()=>{const name=$("#devName").value.trim(),ip=$("#devIp").value.trim(),role=$("#devRole").value.trim();
+ if(!name||!ip){$("#ipamAlerts").innerHTML=`<div class="alert warn">${t("errDevName")}</div>`;return}
+ if(parseIp(ip)===null){$("#ipamAlerts").innerHTML=`<div class="alert bad">${t("errIp")}</div>`;return}
+ const isDup=devices.some(d=>parseIp(d.ip)===parseIp(ip));devices.push({name,ip,role});saveDevices();$("#devName").value="";$("#devIp").value="";$("#devRole").value="";$("#ipamAlerts").innerHTML=isDup?`<div class="alert warn">${t("dupWarn")}</div>`:"";log(t("logDevice")+": "+name+" "+ip);render()};
+["devName","devIp","devRole"].forEach(id=>$("#"+id).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#addDevice").click()}}));
+$("#exportIpam").onclick=()=>{refreshDups();const rows=[["name","ip","role","subnet","status"]];devices.forEach(d=>{const st=deviceStatus(d);rows.push([d.name,d.ip,d.role,st.subnet?st.subnet.cidr:"",st.badges.map(b=>b[1]).join("; ")])});download("ipam-inventory.csv",rows.map(r=>r.map(csvCell).join(",")).join("\n"),"text/csv")};
+$$("#tabs .tab").forEach(tab=>tab.onclick=()=>{$$("#tabs .tab").forEach(x=>{x.classList.toggle("active",x===tab);x.setAttribute("aria-selected",x===tab?"true":"false")});$$(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+tab.dataset.tab))});
+function applyLang(){
+ document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+ $$("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));
+ $("#langBtn").textContent=lang==="ar"?"English":"العربية";
+ const gw=$("#gateway");gw.options[0].textContent=t("gwFirst");gw.options[1].textContent=t("gwLast");gw.options[2].textContent=t("gwNone");
+ const a31=$("#allow31");a31.options[0].textContent=t("no");a31.options[1].textContent=t("yes");
+ $("#guideBody").innerHTML=t("guide");$("#sabInput").placeholder=t("sabPh");$("#devRole").placeholder=t("rolePh");$("#sabTitle").textContent=lang==="ar"?"🔴 صابونة AI":"🔴 Sabouna AI";$("#ipamAlerts").innerHTML="";
+ renderReqs();render();renderLog();renderChips();
+}
+$("#langBtn").onclick=()=>{lang=lang==="ar"?"en":"ar";localStorage.setItem("vlsm-lang",lang);applyLang();log(t("logLang"))};
+/* ---------- Sabouna AI ---------- */
+const sabHistory=[];let sabOpened=false;
+function sabAdd(text,me){const d=document.createElement("div");d.className="msg "+(me?"me":"bot");d.textContent=text;$("#sabMsgs").appendChild(d);$("#sabMsgs").scrollTop=1e9;return d}
+function renderChips(){$("#sabChips").innerHTML=t("chips").map(c=>`<button class="chip" type="button">${esc(c)}</button>`).join("");$$("#sabChips .chip").forEach(c=>c.onclick=()=>sabAsk(c.textContent))}
+function localAnswer(q){
+ const s=q.toLowerCase(),ar=lang==="ar",p=plan;
+ const has=(...ws)=>ws.some(w=>s.includes(w));
+ if(has("من صنع","من طوّر","من طور","منو صنع","who made you","who created you","who built you","who developed you","mortada","مرتضى"))return ar?"صنعني وطوّرني المبرمج مرتضى (Programmer Mortada)، وهذا المشروع من مشاريعه اليومية في هندسة الكمبيوتر.":"I was made and developed by Programmer Mortada (المبرمج مرتضى); this project is one of his daily computer-engineering projects.";
+ if(has("اسمك","شسمك","من أنت","إنت منو","انت منو","your name","who are you"))return ar?"أنا صابونة AI 🔴 مساعدك داخل هذا المشروع.":"I'm Sabouna AI 🔴 your assistant inside this project.";
+ if(has("ما هذا المشروع","what is this project","هذا المشروع يفعل","this project do"))return ar?"هذا مخطّط VLSM وIPAM: تدخل شبكتك الأساسية وعدد أجهزة كل قسم، فيخصّص أصغر بلوك CIDR يكفي كل قسم على حدوده الثنائية، ويحسب الاستغلال والكفاءة والمساحة الحرة، ويكشف تداخل الشبكات، ويدير جرد أجهزتك. كل الحسابات محلية على جهازك.":"This is a VLSM & IPAM planner: enter your base network and each department's device count, and it allocates the smallest fitting CIDR block on correct binary boundaries, computes utilization, efficiency and free space, detects overlaps, and manages your device inventory. All math is local.";
+ if(has("تداخل","overlap"))return ar?"افتح تبويب «حاسبة وتداخل» والصق شبكات CIDR سطراً بسطر؛ يُفحص كل زوج فعلياً ويُعلَّم الاحتواء أو التطابق. مفيد قبل ربط VPN أو دمج فروع.":"Open the Calculator & Overlap tab and paste CIDR networks one per line; every pair is checked and containment or duplicates are flagged. Useful before a VPN or branch merge.";
+ if(has("/31","rfc 3021","نقطة لنقطة","point-to-point"))return ar?"/31 (RFC 3021) يعطي عنوانين صالحين فقط لرابط راوتر-لراوتر دون هدر عنواني الشبكة والبث. فعّله من خيار السماح بـ /31 إذا كانت أجهزتك تدعمه.":"/31 (RFC 3021) gives exactly two usable addresses for a router-to-router link without wasting network/broadcast. Enable the /31 option if your gear supports it.";
+ const gwDept=p&&p.alloc?p.alloc.find(a=>a.name&&s.length>3&&a.name.toLowerCase().split("/").some(part=>part.trim().length>2&&s.includes(part.trim().toLowerCase()))):null;
+ if(has("بوابة","gateway")&&gwDept)return ar?`بوابة ${gwDept.name} هي ${gwDept.gw===null?"غير معيّنة (اتفاقية بدون بوابة)":ipStr(gwDept.gw)} ضمن ${gwDept.cidr}.`:`The gateway of ${gwDept.name} is ${gwDept.gw===null?"not assigned (no-gateway convention)":ipStr(gwDept.gw)} within ${gwDept.cidr}.`;
+ if(has("بوابة","gateway"))return ar?"اختر اتفاقية البوابة في المخطّط (أول أو آخر عنوان صالح أو بدون) وستظهر بوابة كل شبكة فرعية في جدول الخطة، ويُعلَّم أي جهاز IPAM يستخدم عنوان البوابة.":"Pick the gateway convention in the planner (first/last usable or none); each subnet's gateway appears in the plan table, and any IPAM device using the gateway address is flagged.";
+ if(has("كيف أستخدم","كيف استخدم","طريقة الاستخدام","how do i use","how to use"))return ar?"١) أدخل الشبكة الأساسية CIDR. ٢) عدّل الأقسام بعدد أجهزتك الحقيقي. ٣) اضبط النمو والبوابة. ٤) راجع لوحة التحكم والمساحة الحرة. ٥) صدّر CSV/JSON وسجّل أجهزتك في IPAM. التفاصيل في تبويب الدليل.":"1) Enter the base CIDR. 2) Edit departments with your real device counts. 3) Set growth and gateway. 4) Review the dashboard and free space. 5) Export CSV/JSON and register devices in IPAM. Details are in the Guide tab.";
+ if(!p||p.error){
+   if(has("خطت","شبكت","بلوك حر","free block","my plan","current plan","استغلال","utilization"))return ar?"خطتك الحالية فيها خطأ إدخال: "+(p?p.error:"")+" صحّح الشبكة الأساسية أو أعداد الأجهزة وسأحسبها فوراً.":"Your current plan has an input error: "+(p?p.error:"")+" Fix the base network or device counts and I will compute it instantly.";
+   return null}
+ if(has("أكبر بلوك","largest free","مساحة حرة","free space","free block","كم عنواناً حر","كم عنوان حر","how many free")){const b=p.freeBlocks.reduce((m,x)=>!m||x.size>m.size?x:m,null);
+  return b?(ar?`أكبر بلوك حر هو ${ipStr(b.net)}/${b.pfx} (${fmt(b.size)} عنوان، ${fmt(usableOf(b.pfx,b.size))} صالح). مجموع الحر ${fmt(p.freeSize)} عنوان في ${p.freeBlocks.length} بلوك.`:`The largest free block is ${ipStr(b.net)}/${b.pfx} (${fmt(b.size)} addresses, ${fmt(usableOf(b.pfx,b.size))} usable). Total free is ${fmt(p.freeSize)} addresses in ${p.freeBlocks.length} block(s).`):(ar?"لا مساحة حرة متبقية في شبكتك الأساسية.":"No free space remains in your base network.")}
+ if(has("خطتي","my plan","current plan","اشرح خط","explain my","استغلال","utilization","كفاءة","efficiency","كم شبكة","how many subnet")){
+  const lines=p.alloc.map(a=>`• ${a.name}: ${a.cidr} (${fmt(a.usable)} ${t("usableWord")}, ${fmt(a.usable-a.eff)} ${t("spareWord")})`).join("\n");
+  return (ar?`خطتك على ${ipStr(p.base.net)}/${p.base.pfx}: استغلال ${p.util.toFixed(1)}%، كفاءة تخصيص ${p.efficiency===null?"—":p.efficiency.toFixed(1)+"%"}، ${p.alloc.length} شبكة فرعية، ${fmt(p.freeSize)} عنوان حر${p.unalloc.length?"، ولم تتسع لـ: "+p.unalloc.map(x=>x.name).join("، "):""}.\n`:`Your plan on ${ipStr(p.base.net)}/${p.base.pfx}: ${p.util.toFixed(1)}% utilization, ${p.efficiency===null?"—":p.efficiency.toFixed(1)+"%"} allocation efficiency, ${p.alloc.length} subnets, ${fmt(p.freeSize)} free addresses${p.unalloc.length?", and it could not fit: "+p.unalloc.map(x=>x.name).join(", "):""}.\n`)+lines}
+ if(has("ipam","جرد","أجهزتي","my devices","كم جهاز","how many devices")){refreshDups();return ar?`عندك ${devices.length} جهاز مسجّل في IPAM. ${devices.filter(d=>!deviceStatus(d).ok).length} منها يحتاج انتباهاً (تكرار/خارج الخطة/عنوان محظور). التفاصيل في تبويب IPAM.`:`You have ${devices.length} devices in IPAM. ${devices.filter(d=>!deviceStatus(d).ok).length} need attention (duplicate/out-of-plan/reserved). Details are in the IPAM tab.`}
+ return null;
+}
+let sabBusy=false;
+async function sabAsk(q){
+ q=(q||"").trim();if(!q||sabBusy)return;sabAdd(q,true);const priorHistory=sabHistory.slice(-10);sabHistory.push({role:"user",content:q});
+ const local=localAnswer(q);
+ if(local){sabAdd(local);sabHistory.push({role:"assistant",content:local});return}
+ sabBusy=true;const wait=sabAdd(t("sabThink")+" …");wait.classList.add("typing");wait.innerHTML=esc(t("sabThink"))+" <i></i><i></i><i></i>";
+ try{
+  const res=await fetch("https://sabouna-ai-production.up.railway.app/api/assistant/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:q,project:"subnet-vlsm-ipam-planner",lang,history:priorHistory}),signal:AbortSignal.timeout?AbortSignal.timeout(25000):undefined});
+  const data=await res.json().catch(()=>({}));
+  wait.remove();
+  if(res.ok&&data.reply){sabAdd(data.reply);sabHistory.push({role:"assistant",content:data.reply})}
+  else sabAdd(data.error||t("sabFail"));
+ }catch(e){wait.remove();sabAdd(t("sabFail"))}finally{sabBusy=false}
+}
+function setSab(open){const p=$("#sabPanel");p.classList.toggle("open",open);$("#sabBtn").setAttribute("aria-expanded",open?"true":"false");
+ if(open){if(!sabOpened){sabOpened=true;sabAdd(t("sabHello"))}$("#sabInput").focus()}else $("#sabBtn").focus()}
+$("#sabBtn").onclick=()=>setSab(!$("#sabPanel").classList.contains("open"));
+$("#sabClose").onclick=()=>setSab(false);
+addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#sabPanel").classList.contains("open"))setSab(false)});
+$("#sabForm").onsubmit=e=>{e.preventDefault();const v=$("#sabInput").value;$("#sabInput").value="";sabAsk(v)};
+const pupils=$$(".pupil"),reduceMotion=matchMedia("(prefers-reduced-motion: reduce)");
+function moveEyes(x,y){if(reduceMotion.matches)return;const r=$("#sabBtn").getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;const dx=x-cx,dy=y-cy,d=Math.max(1,Math.hypot(dx,dy));const mx=dx/d*3.4,my=dy/d*3.4;pupils.forEach(p=>p.style.transform=`translate(${mx}px,${my}px)`)}
+addEventListener("pointermove",e=>moveEyes(e.clientX,e.clientY),{passive:true});
+addEventListener("pointerdown",e=>moveEyes(e.clientX,e.clientY),{passive:true});
+addEventListener("touchstart",e=>{if(e.touches[0])moveEyes(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+addEventListener("touchmove",e=>{if(e.touches[0])moveEyes(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+applyLang();log(t("logStart"));
+</script>
+</body>
+</html>
